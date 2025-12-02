@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Items - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="itemsPageData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Items</h1>
+                <div class="page-actions">
+                    <input 
+                        type="text" 
+                        placeholder="Search items..." 
+                        class="search-input"
+                        x-model="searchQuery"
+                        @input="searchItems()"
+                    >
+                    <button class="btn btn-primary" @click="showItemForm()">+ New Item</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>SKU</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Sale Price</th>
+                                <th>Stock</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="item in items" :key="item._id">
+                                <tr>
+                                    <td x-text="item.sku"></td>
+                                    <td x-text="item.name"></td>
+                                    <td x-text="item.categoryId?.name || '-'"></td>
+                                    <td x-text="formatCurrency(item.salePrice)"></td>
+                                    <td>
+                                        <span x-text="getTotalStock(item)"></span>
+                                        <span x-show="isLowStock(item)" class="badge badge-warning">Low Stock</span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-secondary" @click="editItem(item)">Edit</button>
+                                            <button class="btn btn-sm btn-danger" @click="deleteItem(item)">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                            <tr x-show="items.length === 0">
+                                <td colspan="6" class="text-center">No items found</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="pagination" x-show="pagination.pages > 1">
+                    <button 
+                        class="btn btn-sm" 
+                        @click="loadItems(pagination.page - 1)"
+                        :disabled="pagination.page === 1"
+                    >Previous</button>
+                    <span x-text="'Page ' + pagination.page + ' of ' + pagination.pages"></span>
+                    <button 
+                        class="btn btn-sm" 
+                        @click="loadItems(pagination.page + 1)"
+                        :disabled="pagination.page >= pagination.pages"
+                    >Next</button>
+                </div>
+            </div>
+
+            <!-- Item Form Modal -->
+            <div class="modal" x-show="showForm" @click.away="closeItemForm()">
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h2 x-text="editingItem ? 'Edit Item' : 'New Item'"></h2>
+                        <button class="modal-close" @click="closeItemForm()">×</button>
+                    </div>
+                    <form @submit.prevent="saveItem()">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>SKU *</label>
+                                <input type="text" x-model="itemForm.sku" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Name *</label>
+                                <input type="text" x-model="itemForm.name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Unit *</label>
+                                <input type="text" x-model="itemForm.unit" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Category</label>
+                                <select x-model="itemForm.categoryId">
+                                    <option value="">Select Category</option>
+                                    <template x-for="cat in categories" :key="cat._id">
+                                        <option :value="cat._id" x-text="cat.name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Sale Price (cents)</label>
+                                <input type="number" x-model="itemForm.salePrice" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label>Purchase Price (cents)</label>
+                                <input type="number" x-model="itemForm.purchasePrice" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label>Tax Rate (%)</label>
+                                <input type="number" x-model="itemForm.taxRate" min="0" max="100" step="0.01">
+                            </div>
+                            <div class="form-group">
+                                <label>Barcode</label>
+                                <input type="text" x-model="itemForm.barcode">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" x-model="itemForm.trackInventory">
+                                    Track Inventory
+                                </label>
+                            </div>
+                            <div class="form-group" x-show="itemForm.trackInventory">
+                                <label>Reorder Level</label>
+                                <input type="number" x-model="itemForm.reorderLevel" min="0">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeItemForm()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="items.js"></script>
+</body>
+</html>
+

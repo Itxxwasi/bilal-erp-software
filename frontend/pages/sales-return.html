@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Return - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="salesReturnData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="sales-return.html">Sales Return</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Sales Returns</h1>
+                <div class="page-actions">
+                    <button class="btn btn-primary" @click="showReturnForm()">+ New Return</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Return No</th>
+                                <th>Date</th>
+                                <th>Original Invoice</th>
+                                <th>Customer</th>
+                                <th>Total</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="returnItem in returns" :key="returnItem._id">
+                                <tr>
+                                    <td x-text="returnItem.returnNo"></td>
+                                    <td x-text="formatDate(returnItem.date)"></td>
+                                    <td x-text="returnItem.originalInvoiceId?.invoiceNo || 'N/A'"></td>
+                                    <td x-text="returnItem.customerId?.name || 'N/A'"></td>
+                                    <td x-text="formatCurrency(returnItem.grandTotal)"></td>
+                                    <td>
+                                        <span class="badge" :class="returnItem.status === 'posted' ? 'badge-success' : 'badge-warning'">
+                                            x-text="returnItem.status"
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-secondary" @click="viewReturn(returnItem)">View</button>
+                                            <button 
+                                                class="btn btn-sm btn-primary" 
+                                                x-show="returnItem.status === 'draft'"
+                                                @click="postReturn(returnItem)"
+                                            >Post</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Return Form Modal -->
+            <div class="modal" x-show="showForm" @click.away="closeReturnForm()">
+                <div class="modal-content modal-large" @click.stop>
+                    <div class="modal-header">
+                        <h2>New Sales Return</h2>
+                        <button class="modal-close" @click="closeReturnForm()">×</button>
+                    </div>
+                    <form @submit.prevent="saveReturn()">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Date *</label>
+                                <input type="date" x-model="returnForm.date" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Original Invoice *</label>
+                                <input 
+                                    type="text" 
+                                    x-model="invoiceSearch"
+                                    @input="searchInvoices()"
+                                    placeholder="Search invoice..."
+                                    required
+                                >
+                                <div class="dropdown" x-show="invoiceResults.length > 0">
+                                    <template x-for="invoice in invoiceResults" :key="invoice._id">
+                                        <div class="dropdown-item" @click="selectInvoice(invoice)" x-text="invoice.invoiceNo + ' - ' + (invoice.customerId?.name || '')"></div>
+                                    </template>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>Warehouse *</label>
+                                <select x-model="returnForm.warehouseId" required>
+                                    <option value="">Select Warehouse</option>
+                                    <template x-for="wh in warehouses" :key="wh._id">
+                                        <option :value="wh._id" x-text="wh.name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="invoice-lines">
+                            <h3>Return Items</h3>
+                            <div class="table-container">
+                                <table class="table">
+                                    <thead>
+                                        <tr>
+                                            <th>Item</th>
+                                            <th>Original Qty</th>
+                                            <th>Return Qty</th>
+                                            <th>Unit Price</th>
+                                            <th>Total</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(line, index) in returnForm.lines" :key="index">
+                                            <tr>
+                                                <td x-text="line.itemId?.name || line.itemSearch"></td>
+                                                <td x-text="line.originalQty || 0"></td>
+                                                <td>
+                                                    <input type="number" x-model="line.qty" @input="calculateLineTotal(index)" min="0" max="line.originalQty">
+                                                </td>
+                                                <td x-text="formatCurrency(line.unitPrice)"></td>
+                                                <td x-text="formatCurrency(line.lineTotalWithTax)"></td>
+                                                <td><button type="button" class="btn btn-sm btn-danger" @click="removeLine(index)">Remove</button></td>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="invoice-totals">
+                            <div class="total-row total-row-grand">
+                                <span>Grand Total:</span>
+                                <span x-text="formatCurrency(calculateGrandTotal())"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeReturnForm()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="sales-return.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,13 @@
+{
+  "name": "erp-frontend",
+  "version": "1.0.0",
+  "description": "ERP System Frontend - Mobile-first HTML/CSS/JS",
+  "scripts": {
+    "start": "npx http-server -p 8080 -c-1",
+    "dev": "npx http-server -p 8080 -c-1"
+  },
+  "keywords": ["erp", "frontend", "vanilla-js"],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {}
+}

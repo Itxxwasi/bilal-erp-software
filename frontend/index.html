@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP System</title>
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="appData()">
+        <!-- Header - Dark Blue Bar (Reference Design) -->
+        <header class="main-header" x-show="isAuthenticated">
+            <div class="header-left">
+                <a href="#" class="brand-link">Haris Bakhtawari Warehouse</a>
+                <button class="menu-toggle" @click="toggleMenu()" title="Toggle navigation">
+                    <span class="hamburger">☰</span>
+                </button>
+            </div>
+            <div class="header-center">
+                <h1 class="page-title" x-text="currentPageTitle || 'Home'"></h1>
+            </div>
+            <div class="header-right">
+                <button class="header-icon" title="Refresh">🔄</button>
+                <div class="notification-bell">
+                    <span class="bell-icon">🔔</span>
+                    <span class="badge" x-show="notificationCount > 0" x-text="notificationCount"></span>
+                </div>
+                <div class="user-profile">
+                    <img :src="user?.avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2220%22 fill=%22%23cbd5e1%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%2364758b%22 font-size=%2214%22%3E👤%3C/text%3E%3C/svg%3E'" 
+                         alt="User" class="user-avatar">
+                    <span class="user-name" x-text="userName || 'User'"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Layout Container -->
+        <div class="app-layout" x-show="isAuthenticated">
+            <!-- Sidebar - Dark Blue Vertical Bar (Reference Design) -->
+            <aside class="main-sidebar" :class="{ 'collapsed': !menuOpen }">
+                <!-- User Profile Section -->
+                <div class="sidebar-user">
+                    <img :src="user?.avatar || 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2240%22 height=%2240%22%3E%3Ccircle cx=%2220%22 cy=%2220%22 r=%2220%22 fill=%22%23cbd5e1%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 dy=%22.3em%22 fill=%22%2364758b%22 font-size=%2214%22%3E👤%3C/text%3E%3C/svg%3E'" 
+                         alt="User" class="sidebar-avatar">
+                    <div class="sidebar-user-info" x-show="menuOpen">
+                        <div class="user-name" x-text="userName || 'User'"></div>
+                        <div class="user-status">
+                            <span class="status-dot"></span>
+                            <span>Online</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <nav class="sidebar-menu">
+                    <!-- Administration -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('administration') || submenuOpen.administration }">
+                        <div class="menu-item-header" @click="toggleSubmenu('administration')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Administration</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.administration }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.administration" x-transition>
+                            <li><a href="#administration/home" @click.prevent="router.navigate('administration/home')">Home</a></li>
+                            <li><a href="#administration/user-groups" @click.prevent="router.navigate('administration/user-groups')">User Groups</a></li>
+                            <li><a href="#administration/users" @click.prevent="router.navigate('administration/users')">Users</a></li>
+                            <li><a href="#administration/banks" @click.prevent="router.navigate('administration/banks')">Banks</a></li>
+                            <li><a href="#administration/item" @click.prevent="router.navigate('administration/item')">Item</a></li>
+                            <li><a href="#administration/customers" @click.prevent="router.navigate('administration/customers')">Customers</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Purchase -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('purchase') || submenuOpen.purchase }">
+                        <div class="menu-item-header" @click="toggleSubmenu('purchase')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Purchase</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.purchase }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.purchase" x-transition>
+                            <li><a href="#purchase/entry" @click.prevent="router.navigate('purchase/entry')">Purchase Entry</a></li>
+                            <li><a href="#purchase/return" @click.prevent="router.navigate('purchase/return')">Purchase Return Entry</a></li>
+                            <li><a href="#purchase/order" @click.prevent="router.navigate('purchase/order')">Purchase Order</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Sale -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('sale') || submenuOpen.sale }">
+                        <div class="menu-item-header" @click="toggleSubmenu('sale')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Sale</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.sale }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.sale" x-transition>
+                            <li><a href="#sale/entry" @click.prevent="router.navigate('sale/entry')">Sale Entry</a></li>
+                            <li><a href="#sale/return" @click.prevent="router.navigate('sale/return')">Sale Return Entry</a></li>
+                            <li><a href="#sale/quotation" @click.prevent="router.navigate('sale/quotation')">Quotation Entry</a></li>
+                            <li><a href="#sale/customer-demand" @click.prevent="router.navigate('sale/customer-demand')">Customer Demand</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Accounts -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('accounts') || submenuOpen.accounts }">
+                        <div class="menu-item-header" @click="toggleSubmenu('accounts')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Accounts</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.accounts }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.accounts" x-transition>
+                            <li><a href="#accounts/ledger" @click.prevent="router.navigate('accounts/ledger')">Account Ledger</a></li>
+                            <li><a href="#accounts/chart" @click.prevent="router.navigate('accounts/chart')">Chart of Accounts</a></li>
+                            <li><a href="#accounts/vouchers" @click.prevent="router.navigate('accounts/vouchers')">Vouchers</a></li>
+                            <li><a href="#accounts/journal" @click.prevent="router.navigate('accounts/journal')">Journal Entry</a></li>
+                            <li><a href="#accounts/payment" @click.prevent="router.navigate('accounts/payment')">Payment Entry</a></li>
+                            <li><a href="#accounts/receipt" @click.prevent="router.navigate('accounts/receipt')">Receipt Entry</a></li>
+                            <li><a href="#accounts/contra" @click.prevent="router.navigate('accounts/contra')">Contra Entry</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Expenses -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('expenses') || submenuOpen.expenses }">
+                        <div class="menu-item-header" @click="toggleSubmenu('expenses')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Expenses</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.expenses }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.expenses" x-transition>
+                            <li><a href="#expenses/entry" @click.prevent="router.navigate('expenses/entry')">Expense Entry</a></li>
+                            <li><a href="#expenses/categories" @click.prevent="router.navigate('expenses/categories')">Expense Categories</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Reports -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('reports') || submenuOpen.reports }">
+                        <div class="menu-item-header" @click="toggleSubmenu('reports')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Reports</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.reports }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.reports" x-transition>
+                            <li><a href="#reports/sales" @click.prevent="router.navigate('reports/sales')">Sales Report</a></li>
+                            <li><a href="#reports/purchase" @click.prevent="router.navigate('reports/purchase')">Purchase Report</a></li>
+                            <li><a href="#reports/inventory" @click.prevent="router.navigate('reports/inventory')">Inventory Report</a></li>
+                            <li><a href="#reports/financial" @click.prevent="router.navigate('reports/financial')">Financial Reports</a></li>
+                            <li><a href="#reports/trial-balance" @click.prevent="router.navigate('reports/trial-balance')">Trial Balance</a></li>
+                            <li><a href="#reports/profit-loss" @click.prevent="router.navigate('reports/profit-loss')">Profit & Loss</a></li>
+                            <li><a href="#reports/balance-sheet" @click.prevent="router.navigate('reports/balance-sheet')">Balance Sheet</a></li>
+                        </ul>
+                    </div>
+
+                    <!-- Stock -->
+                    <div class="menu-item" :class="{ 'active': currentRoute.startsWith('stock') || submenuOpen.stock }">
+                        <div class="menu-item-header" @click="toggleSubmenu('stock')">
+                            <span class="menu-icon">📁</span>
+                            <span class="menu-text" x-show="menuOpen">Stock</span>
+                            <span class="menu-arrow" x-show="menuOpen" :class="{ 'rotated': submenuOpen.stock }">›</span>
+                        </div>
+                        <ul class="submenu" x-show="menuOpen && submenuOpen.stock" x-transition>
+                            <li><a href="#stock/available" @click.prevent="router.navigate('stock/available')">Stock Available</a></li>
+                            <li><a href="#stock/order" @click.prevent="router.navigate('stock/order')">Order Available</a></li>
+                            <li><a href="#stock/transfer" @click.prevent="router.navigate('stock/transfer')">Stock Transfer</a></li>
+                            <li><a href="#stock/adjustment" @click.prevent="router.navigate('stock/adjustment')">Stock Adjustment</a></li>
+                        </ul>
+                    </div>
+                </nav>
+            </aside>
+
+            <!-- Main Content Area -->
+            <main class="main-content-wrapper">
+                <div id="page-content" class="page-content">
+                    <!-- Content will be dynamically loaded -->
+                </div>
+            </main>
+        </div>
+
+        <!-- Login Screen (default) -->
+        <div x-show="!isAuthenticated" class="login-container">
+            <div class="login-card">
+                <h1>ERP System</h1>
+                <form @submit.prevent="login()">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" x-model="loginForm.username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" x-model="loginForm.password" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/router.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+

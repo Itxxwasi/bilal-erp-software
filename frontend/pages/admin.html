@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="adminData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Admin</h1>
+                <div class="page-actions">
+                    <select x-model="activeTab" @change="loadData()">
+                        <option value="users">Users</option>
+                        <option value="roles">Roles & Permissions</option>
+                        <option value="settings">Settings</option>
+                    </select>
+                    <button class="btn btn-primary" @click="showForm()">+ New</button>
+                </div>
+            </div>
+
+            <!-- Users Tab -->
+            <div x-show="activeTab === 'users'" class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="user in users" :key="user._id">
+                                <tr>
+                                    <td x-text="user.username"></td>
+                                    <td x-text="(user.firstName || '') + ' ' + (user.lastName || '')"></td>
+                                    <td x-text="user.email"></td>
+                                    <td x-text="user.roleId?.name || 'N/A'"></td>
+                                    <td>
+                                        <span class="badge" :class="user.isActive ? 'badge-success' : 'badge-danger'">
+                                            x-text="user.isActive ? 'Active' : 'Inactive'"
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-secondary" @click="editUser(user)">Edit</button>
+                                            <button class="btn btn-sm btn-danger" @click="deleteUser(user)">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Roles Tab -->
+            <div x-show="activeTab === 'roles'" class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Role Name</th>
+                                <th>Description</th>
+                                <th>Permissions</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="role in roles" :key="role._id">
+                                <tr>
+                                    <td x-text="role.name"></td>
+                                    <td x-text="role.description || '-'"></td>
+                                    <td>
+                                        <span class="badge badge-info" x-text="role.permissions?.length || 0 + ' modules'"></span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-secondary" @click="editRole(role)">Edit</button>
+                                            <button 
+                                                class="btn btn-sm btn-danger" 
+                                                x-show="!role.isSystem"
+                                                @click="deleteRole(role)"
+                                            >Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div x-show="activeTab === 'settings'" class="card">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Company Name</label>
+                        <input type="text" x-model="settings.companyName">
+                    </div>
+                    <div class="form-group">
+                        <label>Tax ID</label>
+                        <input type="text" x-model="settings.taxId">
+                    </div>
+                    <div class="form-group">
+                        <label>Currency</label>
+                        <select x-model="settings.currency">
+                            <option value="USD">USD</option>
+                            <option value="EUR">EUR</option>
+                            <option value="GBP">GBP</option>
+                            <option value="INR">INR</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Fiscal Year Start</label>
+                        <input type="text" x-model="settings.fiscalYearStart" placeholder="MM-DD">
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" x-model="settings.trackInventory">
+                            Track Inventory
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" x-model="settings.trackBatches">
+                            Track Batches
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" x-model="settings.trackSerials">
+                            Track Serial Numbers
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>Costing Method</label>
+                        <select x-model="settings.costingMethod">
+                            <option value="FIFO">FIFO</option>
+                            <option value="AVERAGE">Average Cost</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <button class="btn btn-primary" @click="saveSettings()">Save Settings</button>
+                </div>
+            </div>
+
+            <!-- User Form Modal -->
+            <div class="modal" x-show="showUserForm" @click.away="closeUserForm()">
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h2 x-text="editingUser ? 'Edit User' : 'New User'"></h2>
+                        <button class="modal-close" @click="closeUserForm()">×</button>
+                    </div>
+                    <form @submit.prevent="saveUser()">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Username *</label>
+                                <input type="text" x-model="userForm.username" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email *</label>
+                                <input type="email" x-model="userForm.email" required>
+                            </div>
+                            <div class="form-group">
+                                <label>First Name *</label>
+                                <input type="text" x-model="userForm.firstName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Last Name *</label>
+                                <input type="text" x-model="userForm.lastName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Password <span x-show="editingUser">(leave blank to keep current)</span></label>
+                                <input type="password" x-model="userForm.password" :required="!editingUser">
+                            </div>
+                            <div class="form-group">
+                                <label>Role *</label>
+                                <select x-model="userForm.roleId" required>
+                                    <option value="">Select Role</option>
+                                    <template x-for="role in roles" :key="role._id">
+                                        <option :value="role._id" x-text="role.name"></option>
+                                    </template>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Phone</label>
+                                <input type="text" x-model="userForm.phone">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    <input type="checkbox" x-model="userForm.isActive">
+                                    Active
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeUserForm()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Role Form Modal -->
+            <div class="modal" x-show="showRoleForm" @click.away="closeRoleForm()">
+                <div class="modal-content modal-large" @click.stop>
+                    <div class="modal-header">
+                        <h2 x-text="editingRole ? 'Edit Role' : 'New Role'"></h2>
+                        <button class="modal-close" @click="closeRoleForm()">×</button>
+                    </div>
+                    <form @submit.prevent="saveRole()">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Role Name *</label>
+                                <input type="text" x-model="roleForm.name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Description</label>
+                                <input type="text" x-model="roleForm.description">
+                            </div>
+                        </div>
+
+                        <div class="permissions-section">
+                            <h3>Permissions</h3>
+                            <div class="permissions-grid">
+                                <template x-for="module in availableModules" :key="module">
+                                    <div class="permission-module">
+                                        <h4 x-text="module"></h4>
+                                        <div class="permission-actions">
+                                            <label><input type="checkbox" :value="module + ':create'" x-model="roleForm.permissions"> Create</label>
+                                            <label><input type="checkbox" :value="module + ':read'" x-model="roleForm.permissions"> Read</label>
+                                            <label><input type="checkbox" :value="module + ':update'" x-model="roleForm.permissions"> Update</label>
+                                            <label><input type="checkbox" :value="module + ':delete'" x-model="roleForm.permissions"> Delete</label>
+                                            <label><input type="checkbox" :value="module + ':post'" x-model="roleForm.permissions"> Post</label>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeRoleForm()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
+

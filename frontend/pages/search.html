@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="searchData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Global Search</h1>
+            </div>
+
+            <div class="card">
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <input 
+                        type="text" 
+                        class="search-input"
+                        style="width: 100%; padding: 1rem; font-size: 1.125rem;"
+                        x-model="searchQuery"
+                        @input="performSearch()"
+                        placeholder="Search items, invoices, orders, suppliers..."
+                        autofocus
+                    >
+                </div>
+
+                <div x-show="searchQuery.length >= 2">
+                    <!-- Items Results -->
+                    <div class="search-section" x-show="results.items && results.items.length > 0">
+                        <h3>Items (<span x-text="results.items.length"></span>)</h3>
+                        <div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>SKU</th>
+                                        <th>Name</th>
+                                        <th>Price</th>
+                                        <th>Stock</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="item in results.items" :key="item._id">
+                                        <tr>
+                                            <td x-text="item.sku"></td>
+                                            <td x-text="item.name"></td>
+                                            <td x-text="formatCurrency(item.salePrice)"></td>
+                                            <td x-text="getTotalStock(item)"></td>
+                                            <td>
+                                                <a href="items.html" class="btn btn-sm btn-secondary">View</a>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Invoices Results -->
+                    <div class="search-section" x-show="results.invoices && results.invoices.length > 0">
+                        <h3>Sales Invoices (<span x-text="results.invoices.length"></span>)</h3>
+                        <div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Invoice No</th>
+                                        <th>Date</th>
+                                        <th>Customer</th>
+                                        <th>Total</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="invoice in results.invoices" :key="invoice._id">
+                                        <tr>
+                                            <td x-text="invoice.invoiceNo"></td>
+                                            <td x-text="formatDate(invoice.date)"></td>
+                                            <td x-text="invoice.customerId?.name || 'N/A'"></td>
+                                            <td x-text="formatCurrency(invoice.grandTotal)"></td>
+                                            <td>
+                                                <a href="sales.html" class="btn btn-sm btn-secondary">View</a>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Purchase Orders Results -->
+                    <div class="search-section" x-show="results.purchaseOrders && results.purchaseOrders.length > 0">
+                        <h3>Purchase Orders (<span x-text="results.purchaseOrders.length"></span>)</h3>
+                        <div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>PO No</th>
+                                        <th>Date</th>
+                                        <th>Supplier</th>
+                                        <th>Total</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="po in results.purchaseOrders" :key="po._id">
+                                        <tr>
+                                            <td x-text="po.poNo"></td>
+                                            <td x-text="formatDate(po.date)"></td>
+                                            <td x-text="po.supplierId?.name || 'N/A'"></td>
+                                            <td x-text="formatCurrency(po.grandTotal)"></td>
+                                            <td>
+                                                <a href="purchase.html" class="btn btn-sm btn-secondary">View</a>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Contacts Results -->
+                    <div class="search-section" x-show="results.contacts && results.contacts.length > 0">
+                        <h3>Contacts (<span x-text="results.contacts.length"></span>)</h3>
+                        <div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Code</th>
+                                        <th>Name</th>
+                                        <th>Type</th>
+                                        <th>Email</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="contact in results.contacts" :key="contact._id">
+                                        <tr>
+                                            <td x-text="contact.code"></td>
+                                            <td x-text="contact.name"></td>
+                                            <td>
+                                                <span class="badge" :class="contact.type === 'customer' ? 'badge-info' : 'badge-warning'">
+                                                    x-text="contact.type"
+                                                </span>
+                                            </td>
+                                            <td x-text="contact.email || '-'"></td>
+                                            <td>
+                                                <a href="contacts.html" class="btn btn-sm btn-secondary">View</a>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- No Results -->
+                    <div x-show="!hasResults()" class="text-center" style="padding: 2rem;">
+                        <p>No results found for "<span x-text="searchQuery"></span>"</p>
+                    </div>
+                </div>
+
+                <div x-show="searchQuery.length < 2" class="text-center" style="padding: 2rem; color: var(--secondary-color);">
+                    <p>Type at least 2 characters to search</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="search.js"></script>
+</body>
+</html>
+

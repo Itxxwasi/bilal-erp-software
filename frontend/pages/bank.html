@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="bankData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Bank</h1>
+                <div class="page-actions">
+                    <select x-model="activeTab" @change="loadData()">
+                        <option value="accounts">Bank Accounts</option>
+                        <option value="reconciliation">Reconciliation</option>
+                    </select>
+                    <button class="btn btn-primary" @click="showForm()">+ New Account</button>
+                </div>
+            </div>
+
+            <!-- Bank Accounts Tab -->
+            <div x-show="activeTab === 'accounts'" class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Account No</th>
+                                <th>Account Name</th>
+                                <th>Bank Name</th>
+                                <th>Type</th>
+                                <th>Balance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="account in accounts" :key="account._id">
+                                <tr>
+                                    <td x-text="account.accountNo"></td>
+                                    <td x-text="account.accountName"></td>
+                                    <td x-text="account.bankName"></td>
+                                    <td x-text="account.accountType"></td>
+                                    <td x-text="formatCurrency(account.balance || 0)"></td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-secondary" @click="reconcileAccount(account)">Reconcile</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reconciliation Tab -->
+            <div x-show="activeTab === 'reconciliation'" class="card">
+                <div class="form-row" style="margin-bottom: 1rem;">
+                    <div class="form-group">
+                        <label>Bank Account</label>
+                        <select x-model="selectedAccountId" @change="loadReconciliation()">
+                            <option value="">Select Account</option>
+                            <template x-for="account in accounts" :key="account._id">
+                                <option :value="account._id" x-text="account.accountName"></option>
+                            </template>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>From Date</label>
+                        <input type="date" x-model="reconciliationFilters.fromDate" @change="loadReconciliation()">
+                    </div>
+                    <div class="form-group">
+                        <label>To Date</label>
+                        <input type="date" x-model="reconciliationFilters.toDate" @change="loadReconciliation()">
+                    </div>
+                </div>
+
+                <div class="reconciliation-container">
+                    <div class="reconciliation-section">
+                        <h3>Unmatched Bank Transactions</h3>
+                        <div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Description</th>
+                                        <th>Amount</th>
+                                        <th>Reference</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <template x-for="tx in unmatchedTransactions" :key="tx._id">
+                                        <tr>
+                                            <td x-text="formatDate(tx.date)"></td>
+                                            <td x-text="tx.description || '-'"></td>
+                                            <td x-text="formatCurrency(tx.amount)"></td>
+                                            <td x-text="tx.reference || '-'"></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-primary" @click="matchTransaction(tx)">Match</button>
+                                            </td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Account Form Modal -->
+            <div class="modal" x-show="showForm" @click.away="closeForm()">
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h2>New Bank Account</h2>
+                        <button class="modal-close" @click="closeForm()">×</button>
+                    </div>
+                    <form @submit.prevent="saveAccount()">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Account No *</label>
+                                <input type="text" x-model="accountForm.accountNo" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Account Name *</label>
+                                <input type="text" x-model="accountForm.accountName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Bank Name *</label>
+                                <input type="text" x-model="accountForm.bankName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Branch</label>
+                                <input type="text" x-model="accountForm.branch">
+                            </div>
+                            <div class="form-group">
+                                <label>IFSC Code</label>
+                                <input type="text" x-model="accountForm.ifscCode">
+                            </div>
+                            <div class="form-group">
+                                <label>Account Type *</label>
+                                <select x-model="accountForm.accountType" required>
+                                    <option value="current">Current</option>
+                                    <option value="savings">Savings</option>
+                                    <option value="deposit">Deposit</option>
+                                    <option value="loan">Loan</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Opening Balance (cents)</label>
+                                <input type="number" x-model="accountForm.openingBalance" min="0">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeForm()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="bank.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,35 @@
+{
+  "name": "erp-backend",
+  "version": "1.0.0",
+  "description": "ERP System Backend - Node.js with Fastify",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test",
+    "seed": "node src/scripts/seed.js",
+    "test-login": "node src/scripts/test-login.js"
+  },
+  "keywords": ["erp", "fastify", "mongodb"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fastify/cors": "^9.0.1",
+    "@fastify/helmet": "^11.1.1",
+    "@fastify/rate-limit": "^9.1.0",
+    "@fastify/jwt": "^7.2.4",
+    "fastify": "^4.26.0",
+    "mongoose": "^8.0.3",
+    "redis": "^4.6.12",
+    "bullmq": "^5.3.4",
+    "bcrypt": "^5.1.1",
+    "socket.io": "^4.7.2",
+    "dotenv": "^16.3.1",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.6"
+  }
+}
+

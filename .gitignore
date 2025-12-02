@@ -1,0 +1,4 @@
+# Markdown documentation files - exclude all .md files from Git
+*.md
+**/*.md
+

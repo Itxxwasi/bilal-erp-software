@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="reportsData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Reports</h1>
+            </div>
+
+            <div class="reports-grid">
+                <!-- Financial Reports -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Financial Reports</h2>
+                    </div>
+                    <div class="report-list">
+                        <div class="report-item" @click="generateReport('trial-balance')">
+                            <h3>Trial Balance</h3>
+                            <p>View trial balance for a period</p>
+                        </div>
+                        <div class="report-item" @click="generateReport('profit-loss')">
+                            <h3>Profit & Loss</h3>
+                            <p>Income statement report</p>
+                        </div>
+                        <div class="report-item" @click="generateReport('balance-sheet')">
+                            <h3>Balance Sheet</h3>
+                            <p>Financial position report</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operational Reports -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Operational Reports</h2>
+                    </div>
+                    <div class="report-list">
+                        <div class="report-item" @click="generateReport('sales')">
+                            <h3>Sales Report</h3>
+                            <p>Sales by period, customer, item</p>
+                        </div>
+                        <div class="report-item" @click="generateReport('purchase')">
+                            <h3>Purchase Report</h3>
+                            <p>Purchases by period, supplier, item</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Report Filters Modal -->
+            <div class="modal" x-show="showFilters" @click.away="closeFilters()">
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h2 x-text="currentReport + ' Report'"></h2>
+                        <button class="modal-close" @click="closeFilters()">×</button>
+                    </div>
+                    <form @submit.prevent="runReport()">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>From Date</label>
+                                <input type="date" x-model="reportFilters.fromDate">
+                            </div>
+                            <div class="form-group">
+                                <label>To Date</label>
+                                <input type="date" x-model="reportFilters.toDate">
+                            </div>
+                            <div class="form-group" x-show="currentReport === 'sales'">
+                                <label>Customer</label>
+                                <select x-model="reportFilters.customerId">
+                                    <option value="">All Customers</option>
+                                    <!-- TODO: Load customers -->
+                                </select>
+                            </div>
+                            <div class="form-group" x-show="currentReport === 'purchase'">
+                                <label>Supplier</label>
+                                <select x-model="reportFilters.supplierId">
+                                    <option value="">All Suppliers</option>
+                                    <!-- TODO: Load suppliers -->
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeFilters()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Generate Report</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Report Results -->
+            <div class="card" x-show="reportResults" style="margin-top: 2rem;">
+                <div class="card-header">
+                    <h2 class="card-title" x-text="currentReport + ' Report Results'"></h2>
+                    <button class="btn btn-sm btn-secondary" @click="exportReport()">Export</button>
+                </div>
+                <div id="report-results">
+                    <!-- Report results will be displayed here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="reports.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contacts - ERP System</title>
+    <link rel="stylesheet" href="../css/main.css">
+    <link rel="stylesheet" href="../css/components.css">
+    <link rel="stylesheet" href="../css/pages.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body>
+    <div id="app" x-data="contactsPageData()" x-init="init()">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="nav-brand"><a href="../index.html">ERP System</a></div>
+                <button class="nav-toggle" @click="toggleMenu()">☰</button>
+                <ul class="nav-menu" :class="{ 'active': menuOpen }">
+                    <li><a href="../index.html#dashboard">Dashboard</a></li>
+                    <li><a href="items.html">Items</a></li>
+                    <li><a href="contacts.html">Contacts</a></li>
+                    <li><a href="sales.html">Sales</a></li>
+                    <li><a href="purchase.html">Purchase</a></li>
+                    <li><a href="inventory.html">Inventory</a></li>
+                    <li><a href="accounting.html">Accounting</a></li>
+                    <li><a href="bank.html">Bank</a></li>
+                    <li><a href="reports.html">Reports</a></li>
+                    <li><a href="admin.html">Admin</a></li>
+                    <li><a href="#" @click.prevent="logout()">Logout</a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Contacts</h1>
+                <div class="page-actions">
+                    <select x-model="contactType" @change="loadContacts()">
+                        <option value="">All</option>
+                        <option value="customer">Customers</option>
+                        <option value="supplier">Suppliers</option>
+                    </select>
+                    <input 
+                        type="text" 
+                        placeholder="Search..." 
+                        class="search-input"
+                        x-model="searchQuery"
+                        @input="loadContacts()"
+                    >
+                    <button class="btn btn-primary" @click="showContactForm()">+ New Contact</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Credit Limit</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="contact in contacts" :key="contact._id">
+                                <tr>
+                                    <td x-text="contact.code"></td>
+                                    <td x-text="contact.name"></td>
+                                    <td>
+                                        <span class="badge" :class="contact.type === 'customer' ? 'badge-info' : 'badge-warning'">
+                                            x-text="contact.type"
+                                        </span>
+                                    </td>
+                                    <td x-text="contact.email || '-'"></td>
+                                    <td x-text="contact.phone || '-'"></td>
+                                    <td x-text="contact.type === 'customer' ? formatCurrency(contact.creditLimit || 0) : '-'"></td>
+                                    <td>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-secondary" @click="editContact(contact)">Edit</button>
+                                            <button class="btn btn-sm btn-danger" @click="deleteContact(contact)">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </template>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Contact Form Modal -->
+            <div class="modal" x-show="showForm" @click.away="closeContactForm()">
+                <div class="modal-content" @click.stop>
+                    <div class="modal-header">
+                        <h2 x-text="editingContact ? 'Edit Contact' : 'New Contact'"></h2>
+                        <button class="modal-close" @click="closeContactForm()">×</button>
+                    </div>
+                    <form @submit.prevent="saveContact()">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Type *</label>
+                                <select x-model="contactForm.type" required>
+                                    <option value="customer">Customer</option>
+                                    <option value="supplier">Supplier</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Code *</label>
+                                <input type="text" x-model="contactForm.code" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Name *</label>
+                                <input type="text" x-model="contactForm.name" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" x-model="contactForm.email">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone</label>
+                                <input type="text" x-model="contactForm.phone">
+                            </div>
+                            <div class="form-group" x-show="contactForm.type === 'customer'">
+                                <label>Credit Limit (cents)</label>
+                                <input type="number" x-model="contactForm.creditLimit" min="0">
+                            </div>
+                            <div class="form-group" x-show="contactForm.type === 'customer'">
+                                <label>Credit Days</label>
+                                <input type="number" x-model="contactForm.creditDays" min="0">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" @click="closeContactForm()">Cancel</button>
+                            <button type="submit" class="btn btn-primary">Save</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="contacts.js"></script>
+</body>
+</html>
+
